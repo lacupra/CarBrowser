@@ -1,0 +1,27 @@
+COME COMPILARE DA WINDOWS
+
+1) GitHub: crea un account e un NUOVO repository (nome es. CarBrowser).
+   Scegli "Public" (la compilazione e' gratuita).
+2) Nel repository: "Add file" > "Upload files". Trascina TUTTO il contenuto
+   di questa cartella (Sources, project.yml e la cartella .github).
+   Se .github non compare nel trascinamento, vedi il punto 2b.
+   Poi "Commit changes".
+2b) Se manca .github: "Add file" > "Create new file", come nome scrivi
+    .github/workflows/build.yml (le barre creano le cartelle) e incolla
+    il contenuto del file build.yml.
+3) Vai nella scheda "Actions". Il workflow "Build IPA" parte da solo
+   (oppure "Run workflow"). Attendi 3-6 minuti.
+4) Apri l'esecuzione conclusa e scarica "CarBrowser-ipa" in fondo alla
+   pagina (e' uno zip: estrai e trovi CarBrowser.ipa).
+
+INSTALLARE SULL'IPHONE
+5) Installa iTunes (versione dal sito Apple, non da Microsoft Store) e Sideloadly.
+6) Collega l'iPhone al PC, apri Sideloadly, trascina CarBrowser.ipa,
+   inserisci il tuo Apple ID e premi Start.
+7) iPhone: Impostazioni > Privacy e sicurezza > Modalita' sviluppatore (attiva, riavvia).
+   Poi Impostazioni > Generali > VPN e gestione dispositivo > fidati del tuo Apple ID.
+8) Con Apple ID gratuito l'app scade dopo 7 giorni: ripeti il punto 6.
+
+UTILIZZO
+Auto ferma e iPhone collegato a CarPlay: apri l'app, avvia un video su YouTube,
+tocca l'icona AirPlay in alto a destra e scegli l'auto.
