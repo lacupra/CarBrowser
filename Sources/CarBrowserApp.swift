@@ -1,10 +1,3 @@
-// CarBrowserApp.swift
-// Browser con selettore AirPlay: apri YouTube (o qualsiasi sito), avvia un video,
-// tocca l'icona AirPlay e scegli l'auto (solo a veicolo fermo).
-// Usa questo file AL POSTO di CarVideoApp.swift (non tenerli entrambi: hanno due @main).
-//
-// Setup: Signing & Capabilities > Background Modes > "Audio, AirPlay, and Picture in Picture".
-
 import SwiftUI
 import WebKit
 import AVKit
@@ -15,10 +8,10 @@ struct CarBrowserApp: App {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
         try? AVAudioSession.sharedInstance().setActive(true)
     }
-    var body: some Scene { WindowGroup { BrowserView() } }
+    var body: some Scene {
+        WindowGroup { BrowserView() }
+    }
 }
-
-// MARK: - Modello del browser
 
 final class Browser: NSObject, ObservableObject, WKNavigationDelegate {
     let web: WKWebView
@@ -33,48 +26,73 @@ final class Browser: NSObject, ObservableObject, WKNavigationDelegate {
         config.allowsAirPlayForMediaPlayback = true
         config.allowsPictureInPictureMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
-        web = WKWebView(frame: .zero, configuration: config)
-        web.allowsBackForwardNavigationGestures = true
+
+        let w = WKWebView(frame: .zero, configuration: config)
+        w.allowsBackForwardNavigationGestures = true
+        self.web = w
+
         super.init()
-        web.navigationDelegate = self
-        open("https://m.youtube.com")
+
+        w.navigationDelegate = self
+        go("https://m.youtube.com")
     }
 
-    /// Accetta un URL oppure un testo da cercare su Google.
-    func open(_ text: String) {
+    func go(_ text: String) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty else { return }
-        var url: URL?
-        if t.contains("."), !t.contains(" ") {
-            url = URL(string: t.hasPrefix("http") ? t : "https://" + t)
+        if t.isEmpty { return }
+
+        var url: URL? = nil
+        if t.contains(".") && !t.contains(" ") {
+            if t.hasPrefix("http") {
+                url = URL(string: t)
+            } else {
+                url = URL(string: "https://" + t)
+            }
         }
         if url == nil {
             let q = t.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? t
-            url = URL(string: "https://www.google.com/search?q=\(q)")
+            url = URL(string: "https://www.google.com/search?q=" + q)
         }
-        if let url { web.load(URLRequest(url: url)) }
+        if let url = url {
+            web.load(URLRequest(url: url))
+        }
     }
 
-    private func sync() {
+    func refreshState() {
         canGoBack = web.canGoBack
         canGoForward = web.canGoForward
         isLoading = web.isLoading
-        if let u = web.url?.absoluteString { address = u }
+        if let u = web.url?.absoluteString {
+            address = u
+        }
     }
 
-    func webView(_ w: WKWebView, didStartProvisionalNavigation n: WKNavigation!) { sync() }
-    func webView(_ w: WKWebView, didCommit n: WKNavigation!) { sync() }
-    func webView(_ w: WKWebView, didFinish n: WKNavigation!) { sync() }
-    func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { sync() }
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        refreshState()
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        refreshState()
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        refreshState()
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        refreshState()
+    }
 }
 
 struct WebContainer: UIViewRepresentable {
     let web: WKWebView
-    func makeUIView(context: Context) -> WKWebView { web }
+
+    func makeUIView(context: Context) -> WKWebView {
+        return web
+    }
+
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 }
-
-// MARK: - UI
 
 struct BrowserView: View {
     @StateObject private var browser = Browser()
@@ -83,10 +101,19 @@ struct BrowserView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Button { browser.web.goBack() } label: { Image(systemName: "chevron.left") }
-                    .disabled(!browser.canGoBack)
-                Button { browser.web.goForward() } label: { Image(systemName: "chevron.right") }
-                    .disabled(!browser.canGoForward)
+                Button {
+                    browser.web.goBack()
+                } label: {
+                    Image(systemName: "chevron.left")
+                }
+                .disabled(!browser.canGoBack)
+
+                Button {
+                    browser.web.goForward()
+                } label: {
+                    Image(systemName: "chevron.right")
+                }
+                .disabled(!browser.canGoForward)
 
                 TextField("Cerca o inserisci un indirizzo", text: $browser.address)
                     .textFieldStyle(.roundedBorder)
@@ -96,17 +123,22 @@ struct BrowserView: View {
                     .submitLabel(.go)
                     .focused($focused)
                     .onSubmit {
-                        browser.open(browser.address)
+                        browser.go(browser.address)
                         focused = false
                     }
 
                 Button {
-                    browser.isLoading ? browser.web.stopLoading() : browser.web.reload()
+                    if browser.isLoading {
+                        browser.web.stopLoading()
+                    } else {
+                        browser.web.reload()
+                    }
                 } label: {
                     Image(systemName: browser.isLoading ? "xmark" : "arrow.clockwise")
                 }
 
-                AirPlayButton().frame(width: 36, height: 36)
+                AirPlayButton()
+                    .frame(width: 36, height: 36)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
@@ -124,5 +156,7 @@ struct AirPlayButton: UIViewRepresentable {
         v.activeTintColor = .systemBlue
         return v
     }
+
     func updateUIView(_ uiView: AVRoutePickerView, context: Context) {}
+}
 }
