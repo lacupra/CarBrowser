@@ -19,6 +19,7 @@ jobs:
 
       - name: Compila (senza firma)
         run: |
+          set -o pipefail
           xcodebuild \
             -project CarBrowser.xcodeproj \
             -scheme CarBrowser \
@@ -28,7 +29,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            build
+            build 2>&1 | tee build.log || {
+              echo ""
+              echo "=========== ERRORI ==========="
+              grep -E "error:" build.log | sort -u
+              exit 1
+            }
 
       - name: Crea l'IPA
         run: |
